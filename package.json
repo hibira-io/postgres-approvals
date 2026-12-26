@@ -1,0 +1,18 @@
+{
+  "name": "@hibira-io/postgres-approvals",
+  "version": "0.1.0",
+  "description": "Approval gate inside Postgres: changes wait until a person approves them on their phone, then run once. SQL only, no superuser.",
+  "keywords": ["postgres", "postgresql", "postgres-extension", "supabase", "approval", "approval-workflow", "human-in-the-loop", "ai-agents", "database-security", "sql", "hibira"],
+  "homepage": "https://github.com/hibira-io/postgres-approvals#readme",
+  "bugs": { "url": "https://github.com/hibira-io/postgres-approvals/issues" },
+  "repository": { "type": "git", "url": "git+https://github.com/hibira-io/postgres-approvals.git" },
+  "license": "MIT",
+  "author": "Hibira (https://hibira.io)",
+  "type": "module",
+  "bin": { "postgres-approvals": "bin.js" },
+  "exports": { ".": "./src/connector.js" },
+  "files": ["bin.js", "src", "sql", "postgres_approvals.control", "README.md", "CHANGELOG.md", "LICENSE"],
+  "engines": { "node": ">=20" },
+  "scripts": { "test": "node --test --test-concurrency=1 test/*.test.js" },
+  "dependencies": { "pg": "8.23.1" }
+}
