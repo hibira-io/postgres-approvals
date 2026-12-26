@@ -91,6 +91,13 @@ its instructions:
 Run `gate.request` in its own transaction: nobody can see the request until it
 is committed.
 
+The agent's database tool must not wrap queries in a read-only transaction:
+saving the request is a write, so it would fail with "cannot execute INSERT in a
+read-only transaction". The role already keeps everything else read-only.
+
+Step-by-step guide with screenshots:
+[hibira.io/guides/postgres-approvals](https://hibira.io/guides/postgres-approvals)
+
 ## Functions for requesters
 
 | Function | |
