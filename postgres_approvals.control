@@ -1,0 +1,4 @@
+comment = 'Changes wait until a person approves them, then run once'
+default_version = '0.1.0'
+relocatable = false
+superuser = false
