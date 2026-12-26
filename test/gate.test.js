@@ -107,7 +107,8 @@ test('requests an approver could not judge are refused', async () => {
     ['select 1 --\rdelete from orders', /invisible/], ['select\u200b1', /invisible/]]) {
     await assert.rejects(request(sql), why);
   }
-  await assert.rejects(as('agent', "set standard_conforming_strings = off; select gate.request('select 1 -- ' || chr(8238))"), /invisible/);
+  // Postgres 19 no longer has the old string syntax.
+  await assert.rejects(as('agent', "set standard_conforming_strings = off; select gate.request('select 1 -- ' || chr(8238))"), /invisible|non-standard string literals/);
   const id = await request("select '中文', 'é'\r\n");
   assert.equal(await val('owner', 'select sql from gate.requests where id = $1', [id]), "select '中文', 'é'");
 });
@@ -133,8 +134,8 @@ test('names resolve in the configured schemas, not the caller\'s', async () => {
 test('check() finds the ways around', async () => {
   const problems = async () => (await as('owner', 'select role, problem from gate.check()')).map((r) => `${r.role}: ${r.problem}`);
   assert.deepEqual(await problems(), []);
-  await as('owner', 'grant update (status) on orders to gatetest_agent; grant create on schema public to gatetest_agent');
-  await once(db.adminHere, 'grant gatetest_owner to gatetest_other');
+  await as('owner', 'grant update (status) on orders to gatetest_agent');
+  await once(db.adminHere, 'grant gatetest_owner to gatetest_other; grant create on schema public to gatetest_agent');
   const p = await problems();
   assert.ok(p.some((x) => /agent: can change these without approval: public.orders/.test(x)), String(p));
   assert.ok(p.some((x) => /agent: can create objects in public/.test(x)), String(p));
