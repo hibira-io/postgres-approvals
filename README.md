@@ -132,6 +132,8 @@ One row that only the owner can change, for example
 - `gate.check()` looks at table, schema and role permissions. It does not read
   your `SECURITY DEFINER` functions; one that writes is a way around the gate
   for every role that may call it.
+- Statements with invisible characters or unusual spaces are refused, but
+  letters that merely look alike, such as a Cyrillic `а`, are not.
 - The warnings on the approval page help a person read. They decide nothing.
 
 ## Remove it

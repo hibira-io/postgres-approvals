@@ -17,7 +17,10 @@ const run = (id) => val('connector', 'select gate.run($1)', [id]);
 const status = async (id) => (await as('agent', 'select * from gate.status($1)', [id]))[0];
 const count = () => val('owner', 'select count(*)::int from orders');
 
-before(async () => { db = await freshDatabase('gatetest'); });
+before(async () => {
+  db = await freshDatabase('gatetest');
+  await once(db.url('owner'), 'update gate.settings set max_waiting = 1000');
+});
 after(() => db?.cleanup());
 
 test('a requester reads, but cannot write or touch the gate', async () => {
@@ -107,10 +110,21 @@ test('requests an approver could not judge are refused', async () => {
     ['select 1 --\rdelete from orders', /invisible/], ['select\u200b1', /invisible/]]) {
     await assert.rejects(request(sql), why);
   }
+  for (const c of [0x7f, 0xa0, 0xad, 0x34f, 0x61c, 0x115f, 0x1160, 0x180e, 0x2003, 0x200b, 0x2066, 0x2800, 0x3000, 0x3164, 0xfe0f, 0xfeff,
+    0xffa0, 0xe0000, 0xe0041, 0xe007f, 0xe0100, 0xe01ef]) {
+    await assert.rejects(request(`delete from orders o${String.fromCodePoint(c)}where`), /invisible/, c.toString(16));
+    // In a reason, a space of any kind becomes a plain one.
+    const [saved] = await as('agent', 'select gate.request($1, $2) as id', ['select 1', `a${String.fromCodePoint(c)}b`]).catch((err) => {
+      assert.match(err.message, /invisible/);
+      return [];
+    });
+    if (saved) assert.equal(await val('owner', 'select reason from gate.requests where id = $1', [saved.id]), 'a b', c.toString(16));
+  }
+  assert.equal(await val('agent', "select U&'\\3000' = chr(12288)"), true);
   // Postgres 19 no longer has the old string syntax.
   await assert.rejects(as('agent', "set standard_conforming_strings = off; select gate.request('select 1 -- ' || chr(8238))"), /invisible|non-standard string literals/);
-  const id = await request("select '中文', 'é'\r\n");
-  assert.equal(await val('owner', 'select sql from gate.requests where id = $1', [id]), "select '中文', 'é'");
+  const id = await request("select '中文，。「」', 'é ü ñ 한국어 ไทย Việt 😀'\r\n");
+  assert.equal(await val('owner', 'select sql from gate.requests where id = $1', [id]), "select '中文，。「」', 'é ü ñ 한국어 ไทย Việt 😀'");
 });
 
 test('one role cannot see or answer for another, or flood the approvers', async () => {

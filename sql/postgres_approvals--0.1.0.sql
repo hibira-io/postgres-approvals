@@ -67,8 +67,11 @@ set search_path = pg_catalog, pg_temp set standard_conforming_strings = on
 as $$
 declare
   -- Characters that can make a statement look different from what it is on
-  -- the approval page: controls, bidirectional overrides, zero-width marks.
-  hidden constant text := '[\u0001-\u0008\u000B-\u001F\u007F-\u009F\u00AD\u061C\u200B-\u200F\u2028-\u202E\u2060-\u206F\uFEFF]';
+  -- the approval page: controls, bidirectional overrides, zero-width marks,
+  -- fillers, variation selectors, tag characters, and spaces that Postgres
+  -- reads as part of a name ("o where" with one of them is a single alias).
+  hidden constant text := '[\u0001-\u0008\u000B-\u001F\u007F-\u00A0\u00AD\u034F\u061C\u115F\u1160\u1680\u17B4\u17B5\u180B-\u180F'
+    '\u2000-\u200F\u2028-\u202F\u205F-\u206F\u2800\u3000\u3164\uFE00-\uFE0F\uFEFF\uFFA0\uFFF0-\uFFFB\U0001D173-\U0001D17A\U000E0000-\U000E0FFF]';
   q text := btrim(replace(request.sql, E'\r\n', E'\n'), E' \t\n');
   why text := nullif(btrim(regexp_replace(coalesce(request.reason, ''), '\s+', ' ', 'g')), '');
   s gate.settings;
@@ -86,7 +89,8 @@ begin
   end if;
   if q ~ hidden or why ~ hidden then
     raise exception 'The text has invisible or control characters, which an approver could not see.'
-      using errcode = 'invalid_parameter_value';
+      using errcode = 'invalid_parameter_value',
+        hint = 'If the data needs one, write it as an escape, such as U&''\3000''.';
   end if;
   select * into strict s from gate.settings;
   perform pg_advisory_xact_lock(hashtext('gate.request'), hashtext(session_user));
